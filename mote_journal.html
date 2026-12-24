@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mote - 오일파스텔 일상 기록장</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #F6F6F4;
+      --surface: #FFFFFF;
+      --surface-muted: #EFEFEA;
+      --ink: #1A1A1A;
+      --ink-muted: #767671;
+      --border: #E2E2DC;
+      --dot: #CFCFC8;
+      --danger: #B43F3F;
+      --font-doodle: 'Gaegu', 'Nanum Pen Script', sans-serif;
+      --font-pen: 'Nanum Pen Script', 'Gaegu', sans-serif;
+      --font-serif: 'Playfair Display', Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-doodle);
+      background-color: var(--bg-paper);
+      background-image: radial-gradient(#E5E5DF 0.7px, transparent 0.7px);
+      background-size: 16px 16px;
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Top Bar */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .topbar > * {
+      pointer-events: auto;
+    }
+
+    .brand {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--ink);
+    }
+
+    .date-pill {
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 22px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      transition: background-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--surface-muted);
+    }
+
+    /* Main Views */
+    main {
+      flex: 1;
+      padding-top: 76px;
+      padding-bottom: 108px;
+      width: 100%;
+    }
+
+    .view {
+      width: 100%;
+      min-height: calc(100vh - 184px);
+    }
+
+    /* Daily Carousel View */
+    .daily-header-note {
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 18px;
+      margin-bottom: 18px;
+      padding: 0 16px;
+    }
+
+    .carousel-wrap {
+      width: 100%;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      display: flex;
+      gap: 28px;
+      padding: 28px max(24px, calc(50vw - 165px)) 36px;
+      scrollbar-width: none;
+    }
+
+    .carousel-wrap::-webkit-scrollbar {
+      display: none;
+    }
+
+    .memo-card-slot {
+      flex: 0 0 310px;
+      height: 360px;
+      scroll-snap-align: center;
+      position: relative;
+      transition: transform 0.25s ease;
+    }
+
+    .memo-card {
+      width: 100%;
+      height: 100%;
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 36px 22px 22px;
+      cursor: pointer;
+    }
+
+    .memo-card.empty {
+      background-color: #FBFBFA;
+      border-style: dashed;
+      border-color: #D2D2CA;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .memo-card.empty:hover {
+      background-color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    /* Paperclip + Date Tag (Clip placed on far left, padding-left so weekday never overlaps) */
+    .card-tag-wrap {
+      position: absolute;
+      top: -12px;
+      right: 18px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+    }
+
+    .paperclip-svg {
+      position: absolute;
+      left: 4px;
+      top: -14px;
+      width: 24px;
+      height: 46px;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .card-date-tag {
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      padding: 5px 14px 5px 34px; /* 34px left padding prevents clip overlap */
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .plus-mark {
+      width: 44px;
+      height: 44px;
+      color: #B4B4AC;
+    }
+
+    .card-edit-btn {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background-color: var(--bg-paper);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 11;
+      color: var(--ink);
+    }
+
+    .card-edit-btn:hover {
+      background-color: var(--surface-muted);
+    }
+
+    /* Flip / Stack between doodle & original photo */
+    .card-stage {
+      flex: 1;
+      width: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      perspective: 1000px;
+      overflow: hidden;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    .card-face.front {
+      transform: translateY(0) rotate(0deg) scale(1);
+      opacity: 1;
+      z-index: 2;
+    }
+
+    .card-face.back {
+      transform: translateY(14px) rotate(3deg) scale(0.94);
+      opacity: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .memo-card.show-original .card-face.front {
+      transform: translateY(-10px) rotate(-3deg) scale(0.94);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .memo-card.show-original .card-face.back {
+      transform: translateY(0) rotate(0deg) scale(1);
+      opacity: 1;
+      z-index: 3;
+      pointer-events: auto;
+    }
+
+    .sticker-box {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .sticker-box img {
+      max-width: 96%;
+      max-height: 96%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .memo-text {
+      width: 100%;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 18px;
+      line-height: 1.35;
+      color: var(--ink);
+      text-align: left;
+      word-break: keep-all;
+      max-height: 78px;
+      overflow: hidden;
+    }
+
+    .original-photo-frame {
+      width: 100%;
+      height: 100%;
+      background-color: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .original-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .face-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background-color: rgba(26, 26, 26, 0.78);
+      color: #FFFFFF;
+      font-size: 13px;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* 2026 Yearly Dot Grid */
+    .grid-view-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 24px 32px;
+    }
+
+    .months-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .month-card {
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .month-card h3 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .month-card h3 span {
+      font-size: 14px;
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+
+    .dots-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .dot-cell {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .dot-cell.has-entry {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    .dot-plain {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--dot);
+    }
+
+    .dot-cell:hover .dot-plain {
+      background-color: var(--ink);
+      transform: scale(1.3);
+    }
+
+    /* Transparent sticker on 2026 dot grid (no white box, border, or shadow) */
+    .dot-sticker {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      display: block;
+    }
+
+    /* Create / 2027 Calendar Studio */
+    .studio-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 12px 24px 32px;
+    }
+
+    .studio-tabs {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tab {
+      padding: 8px 18px;
+      border-radius: 999px;
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .pill-tab.active {
+      background-color: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .poster-paper {
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 28px 24px;
+      margin: 0 auto;
+      max-width: 780px;
+    }
+
+    .cal-2027-title {
+      font-family: var(--font-serif);
+      font-size: 46px;
+      text-align: center;
+      margin-bottom: 22px;
+      letter-spacing: 2px;
+      color: var(--ink);
+    }
+
+    .cal-2027-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px 14px;
+    }
+
+    @media (max-width: 680px) {
+      .cal-2027-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .cal-month-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .cal-slot-art {
+      width: 84px;
+      height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px dashed var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background-color: transparent;
+      overflow: hidden;
+    }
+
+    .cal-slot-art.filled {
+      border-style: solid;
+      border-color: transparent;
+    }
+
+    .cal-slot-art img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .cal-month-name {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .cal-mini-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      font-size: 9px;
+      color: var(--ink-muted);
+      width: 100%;
+      font-family: var(--font-serif);
+    }
+
+    .cal-mini-days .wk {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .monthly-poster-box {
+      max-width: 460px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .monthly-poster-art {
+      width: 190px;
+      height: 190px;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .monthly-poster-art.filled {
+      border-color: transparent;
+    }
+
+    .monthly-poster-art img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .monthly-poster-title {
+      font-family: var(--font-serif);
+      font-size: 38px;
+      margin-bottom: 16px;
+    }
+
+    .monthly-poster-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px 4px;
+      font-size: 18px;
+    }
+
+    /* Story Canvas */
+    .story-workspace {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .story-canvas {
+      width: 300px;
+      height: 480px;
+      background-color: #1A1A1A;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+      touch-action: none;
+    }
+
+    .story-sticker {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 160px;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .story-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+    }
+
+    /* Floating Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 6px;
+      display: flex;
+      gap: 6px;
+      z-index: 40;
+    }
+
+    .nav-btn {
+      width: 54px;
+      height: 44px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-btn.active {
+      background-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1.5px solid var(--border);
+      background-color: var(--surface);
+      color: var(--ink);
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--surface-muted);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #333333;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #E2C7C7;
+      background-color: #FCF6F6;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(26, 26, 26, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background-color: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .preview-stage {
+      width: 100%;
+      height: 220px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      background-color: var(--surface);
+    }
+
+    .preview-stage.checker {
+      background-image:
+        linear-gradient(45deg, #EAEAE5 25%, transparent 25%),
+        linear-gradient(-45deg, #EAEAE5 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #EAEAE5 75%),
+        linear-gradient(-45deg, transparent 75%, #EAEAE5 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .preview-stage img {
+      max-width: 92%;
+      max-height: 92%;
+      object-fit: contain;
+    }
+
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background-color: var(--bg-paper);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+    }
+
+    .toggle-btn {
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .toggle-btn.active {
+      background-color: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .memo-input {
+      width: 100%;
+      min-height: 76px;
+      resize: none;
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-paper);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 18px;
+      outline: none;
+    }
+
+    .memo-input:focus {
+      border-color: var(--ink);
+      background-color: var(--surface);
+    }
+
+    .text-input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-paper);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .status-line {
+      font-size: 15px;
+      color: var(--ink-muted);
+      text-align: center;
+      min-height: 20px;
+    }
+
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .picker-item {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .picker-item:hover {
+      border-color: var(--ink);
+    }
+
+    .picker-item img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">mote</div>
+    <button class="date-pill" id="topDatePill" title="오늘로 이동">12월 24일 (목)</button>
+    <button class="icon-btn" id="openSettingsBtn" title="설정">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <!-- View 1: Daily Carousel -->
+    <section id="viewDaily" class="view">
+      <div class="daily-header-note">사진 한 장을 올리면 오늘의 오일파스텔 기록이 완성돼요</div>
+      <div class="carousel-wrap" id="carouselWrap"></div>
+    </section>
+
+    <!-- View 2: 2026 Yearly Dot Grid -->
+    <section id="viewGrid" class="view hidden">
+      <div class="grid-view-inner">
+        <div class="daily-header-note">2026년 한 해의 기록을 점과 스티커로 모아봐요</div>
+        <div class="months-grid" id="monthsGrid2026"></div>
+      </div>
+    </section>
+
+    <!-- View 3: Create / 2027 Calendar Studio -->
+    <section id="viewStudio" class="view hidden">
+      <div class="studio-inner">
+        <div class="studio-tabs">
+          <button class="pill-tab active" data-studio="yearly">2027 연간 달력</button>
+          <button class="pill-tab" data-studio="monthly">월간 포스터</button>
+          <button class="pill-tab" data-studio="story">스토리 꾸미기</button>
+        </div>
+
+        <!-- 2027 Yearly Calendar -->
+        <div id="studioYearly">
+          <div class="poster-paper" id="poster2027">
+            <div class="cal-2027-title">2027</div>
+            <div class="cal-2027-grid" id="cal2027Grid"></div>
+          </div>
+          <div style="text-align:center; margin-top:18px;">
+            <button class="btn btn-primary" id="download2027Btn">PNG로 저장하기</button>
+          </div>
+        </div>
+
+        <!-- Monthly Poster -->
+        <div id="studioMonthly" class="hidden">
+          <div style="display:flex; justify-content:center; gap:8px; margin-bottom:14px;">
+            <select id="monthlySelect" class="text-input" style="width:auto;"></select>
+          </div>
+          <div class="poster-paper monthly-poster-box" id="monthlyPosterBox">
+            <div class="monthly-poster-art" id="monthlyPosterArt"></div>
+            <div class="monthly-poster-title" id="monthlyPosterTitle">January</div>
+            <div class="monthly-poster-days" id="monthlyPosterDays"></div>
+          </div>
+          <div style="text-align:center; margin-top:18px;">
+            <button class="btn btn-primary" id="downloadMonthlyBtn">포스터 PNG 저장</button>
+          </div>
+        </div>
+
+        <!-- Story Canvas -->
+        <div id="studioStory" class="hidden">
+          <div class="story-workspace">
+            <div class="story-canvas" id="storyCanvas">
+              <img id="storyStickerImg" class="story-sticker hidden" alt="스티커" />
+            </div>
+            <div class="story-controls">
+              <button class="btn" id="storyPickStickerBtn">스티커 선택</button>
+              <label class="btn" style="cursor:pointer;">
+                배경 사진
+                <input type="file" id="storyBgUpload" accept="image/*" class="hidden" />
+              </label>
+              <div class="swatch-row">
+                <button class="swatch" data-bg="#1A1A1A" style="background:#1A1A1A;"></button>
+                <button class="swatch" data-bg="#F6F6F4" style="background:#F6F6F4;"></button>
+                <button class="swatch" data-bg="#FFFFFF" style="background:#FFFFFF;"></button>
+                <button class="swatch" data-bg="#E9E4D8" style="background:#E9E4D8;"></button>
+              </div>
+              <div style="width:100%; display:flex; align-items:center; gap:10px; font-size:15px;">
+                <span>크기</span>
+                <input type="range" id="storyScale" min="70" max="280" value="160" style="flex:1;" />
+                <span>회전</span>
+                <input type="range" id="storyRotate" min="-45" max="45" value="0" style="flex:1;" />
+              </div>
+              <button class="btn btn-primary" id="downloadStoryBtn">스토리 PNG 저장</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="daily" title="일별 기록">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+        <path d="M21 15l-5-5L5 21"></path>
+      </svg>
+    </button>
+    <button class="nav-btn" data-view="grid" title="2026 연간 모아보기">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+      </svg>
+    </button>
+    <button class="nav-btn" data-view="studio" title="만들기">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="6" r="3"></circle>
+        <circle cx="6" cy="18" r="3"></circle>
+        <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+        <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+        <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+      </svg>
+    </button>
+  </nav>
+
+  <!-- Editor Modal -->
+  <div class="modal-backdrop hidden" id="editorModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="editorDateTitle">Thu, Dec 24</div>
+        <button class="icon-btn" id="closeEditorBtn" title="닫기">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="preview-stage checker" id="previewStage">
+        <img id="editorPreviewImg" class="hidden" alt="미리보기" />
+        <label id="uploadPlaceholder" class="btn" style="cursor:pointer;">
+          사진 올리기
+          <input type="file" id="photoInput" accept="image/*" class="hidden" />
+        </label>
+      </div>
+
+      <div class="toggle-group" id="bgToggleGroup">
+        <button class="toggle-btn active" data-bgmode="transparent">배경 지우기</button>
+        <button class="toggle-btn" data-bgmode="keep">배경 유지</button>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+        <button class="btn" id="convertBtn">오일파스텔로 변환</button>
+        <button class="btn hidden" id="undoBtn">이전 그림으로 돌아가기</button>
+        <label class="btn" style="cursor:pointer;">
+          사진 교체
+          <input type="file" id="photoReplaceInput" accept="image/*" class="hidden" />
+        </label>
+      </div>
+
+      <div class="status-line" id="editorStatus"></div>
+
+      <div>
+        <div style="font-size:15px; color:var(--ink-muted); margin-bottom:4px;">오늘의 짧은 메모 (비우면 그림만 채워져요)</div>
+        <textarea class="memo-input" id="editorMemoInput" placeholder="오늘의 기록을 짧게 남겨보세요..."></textarea>
+      </div>
+
+      <div style="display:flex; gap:8px; justify-content:space-between; margin-top:4px;">
+        <button class="btn btn-danger hidden" id="deleteEntryBtn">삭제</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button class="btn btn-primary" id="saveEntryBtn">저장하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">설정</div>
+        <button class="icon-btn" id="closeSettingsBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div>
+        <div style="font-size:16px; margin-bottom:6px; font-weight:700;">Gemini API 키</div>
+        <input type="password" id="apiKeyInput" class="text-input" placeholder="AIza..." />
+        <div style="font-size:14px; color:var(--ink-muted); margin-top:6px;">
+          키를 입력하면 사진을 거친 오일파스텔/크레파스 낙서 스티커로 변환할 수 있어요. 키는 내 브라우저에만 저장됩니다.
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:6px;">
+        <button class="btn btn-danger" id="clearAllDataBtn">전체 초기화</button>
+        <button class="btn btn-primary" id="saveSettingsBtn">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticker Picker Modal -->
+  <div class="modal-backdrop hidden" id="pickerModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">스티커 고르기</div>
+        <button class="icon-btn" id="closePickerBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="picker-grid" id="pickerGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'mote_pastel_entries_v3';
+    const API_KEY_STORAGE = 'mote_gemini_api_key';
+    const CAL2027_STORAGE = 'mote_cal_2027_slots';
+    const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const WEEKDAYS_KO = ['일','월','화','수','목','금','토'];
+    const WEEKDAYS_EN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    let entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    let cal2027Slots = JSON.parse(localStorage.getItem(CAL2027_STORAGE) || '{}');
+    let currentDateKey = '2026-12-24';
+
+    // Editor state
+    let editorState = {
+      dateKey: null,
+      originalDataUrl: null,
+      rawDataUrl: null,
+      transparentDataUrl: null,
+      removeBg: true,
+      history: []
+    };
+
+    let pickerCallback = null;
+
+    function formatShortTag(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${WEEKDAYS_EN[dt.getDay()]}, ${MONTHS_EN[m - 1]} ${d}`;
+    }
+
+    function formatKoreanPill(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${m}월 ${d}일 (${WEEKDAYS_KO[dt.getDay()]})`;
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      } catch (e) {
+        alert('저장 공간이 부족해 일부 오래된 기록을 정리해야 합니다.');
+      }
+    }
+
+    function getDateKeysAround(centerKey, daysBefore = 6, daysAfter = 3) {
+      const [y, m, d] = centerKey.split('-').map(Number);
+      const base = new Date(y, m - 1, d);
+      const list = [];
+      for (let i = -daysBefore; i <= daysAfter; i++) {
+        const dt = new Date(base);
+        dt.setDate(base.getDate() + i);
+        const yy = dt.getFullYear();
+        const mm = String(dt.getMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getDate()).padStart(2, '0');
+        list.push(`${yy}-${mm}-${dd}`);
+      }
+      return list;
+    }
+
+    function paperclipSVG() {
+      return `
+        <svg class="paperclip-svg" viewBox="0 0 28 54" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 38V13C10 8.02944 14.0294 4 19 4C23.9706 4 28 8.02944 28 13V40C28 46.6274 22.6274 52 16 52C9.37258 52 4 46.6274 4 40V16" stroke="#7A7A75" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M10 38V15" stroke="#B8B8B2" stroke-width="1" stroke-linecap="round"/>
+        </svg>`;
+    }
+
+    function renderDailyCarousel() {
+      const wrap = document.getElementById('carouselWrap');
+      wrap.innerHTML = '';
+      const keys = getDateKeysAround(currentDateKey, 10, 4);
+
+      keys.forEach(dateKey => {
+        const entry = entries[dateKey];
+        const slot = document.createElement('div');
+        slot.className = 'memo-card-slot';
+        slot.dataset.date = dateKey;
+
+        if (!entry) {
+          slot.innerHTML = `
+            <div class="memo-card empty">
+              <div class="card-tag-wrap">
+                ${paperclipSVG()}
+                <div class="card-date-tag">${formatShortTag(dateKey)}</div>
+              </div>
+              <svg class="plus-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </div>`;
+          slot.querySelector('.memo-card').addEventListener('click', () => openEditor(dateKey));
+        } else {
+          const displayImg = entry.removeBg ? (entry.transparentDataUrl || entry.rawDataUrl) : entry.rawDataUrl;
+          const hasMemo = entry.memo && entry.memo.trim().length > 0;
+          slot.innerHTML = `
+            <div class="memo-card">
+              <button class="card-edit-btn" title="수정">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+              </button>
+              <div class="card-tag-wrap">
+                ${paperclipSVG()}
+                <div class="card-date-tag">${formatShortTag(dateKey)}</div>
+              </div>
+              <div class="card-stage">
+                <div class="card-face front">
+                  <div class="sticker-box">
+                    <img src="${displayImg}" alt="그림 기록" />
+                  </div>
+                  ${hasMemo ? `<div class="memo-text">${escapeHtml(entry.memo)}</div>` : ''}
+                </div>
+                <div class="card-face back">
+                  <div class="original-photo-frame">
+                    <img src="${entry.originalDataUrl || displayImg}" alt="원본 사진" />
+                    <div class="face-badge">원본 사진</div>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+
+          const card = slot.querySelector('.memo-card');
+          card.querySelector('.card-edit-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            openEditor(dateKey);
+          });
+          card.addEventListener('click', () => {
+            card.classList.toggle('show-original');
+          });
+        }
+        wrap.appendChild(slot);
+      });
+
+      const target = wrap.querySelector(`[data-date="${currentDateKey}"]`);
+      if (target) {
+        requestAnimationFrame(() => {
+          target.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+        });
+      }
+      document.getElementById('topDatePill').textContent = formatKoreanPill(currentDateKey);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function renderYearlyGrid2026() {
+      const container = document.getElementById('monthsGrid2026');
+      container.innerHTML = '';
+
+      for (let m = 0; m < 12; m++) {
+        const daysInMonth = new Date(2026, m + 1, 0).getDate();
+        let count = 0;
+        let dotsHtml = '';
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = `2026-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const entry = entries[key];
+          if (entry) {
+            count++;
+            const img = entry.removeBg ? (entry.transparentDataUrl || entry.rawDataUrl) : entry.rawDataUrl;
+            dotsHtml += `<div class="dot-cell has-entry" data-date="${key}" title="${key}"><img class="dot-sticker" src="${img}" alt="${key}" /></div>`;
+          } else {
+            dotsHtml += `<div class="dot-cell" data-date="${key}" title="${key}"><div class="dot-plain"></div></div>`;
+          }
+        }
+
+        const card = document.createElement('div');
+        card.className = 'month-card';
+        card.innerHTML = `<h3>${MONTH_NAMES[m]}<span>${count}/${daysInMonth}</span></h3><div class="dots-grid">${dotsHtml}</div>`;
+        card.querySelectorAll('.dot-cell').forEach(cell => {
+          cell.addEventListener('click', () => {
+            currentDateKey = cell.dataset.date;
+            switchView('daily');
+          });
+        });
+        container.appendChild(card);
+      }
+    }
+
+    function render2027Calendar() {
+      const grid = document.getElementById('cal2027Grid');
+      grid.innerHTML = '';
+      for (let m = 0; m < 12; m++) {
+        const firstDay = new Date(2027, m, 1).getDay();
+        const daysInMonth = new Date(2027, m + 1, 0).getDate();
+        let daysHtml = ['S','M','T','W','T','F','S'].map(w => `<div class="wk">${w}</div>`).join('');
+        for (let i = 0; i < firstDay; i++) daysHtml += `<div></div>`;
+        for (let d = 1; d <= daysInMonth; d++) daysHtml += `<div>${d}</div>`;
+
+        const slotImg = cal2027Slots[m];
+        const div = document.createElement('div');
+        div.className = 'cal-month-slot';
+        div.innerHTML = `
+          <div class="cal-slot-art ${slotImg ? 'filled' : ''}" data-month="${m}">
+            ${slotImg ? `<img src="${slotImg}" alt="${MONTH_NAMES[m]}" />` : `<span style="color:var(--ink-muted); font-size:20px;">+</span>`}
+          </div>
+          <div class="cal-month-name">${MONTH_NAMES[m]}</div>
+          <div class="cal-mini-days">${daysHtml}</div>`;
+        div.querySelector('.cal-slot-art').addEventListener('click', () => {
+          openStickerPicker((imgUrl) => {
+            cal2027Slots[m] = imgUrl;
+            localStorage.setItem(CAL2027_STORAGE, JSON.stringify(cal2027Slots));
+            render2027Calendar();
+            renderMonthlyPoster();
+          });
+        });
+        grid.appendChild(div);
+      }
+    }
+
+    function initMonthlySelect() {
+      const sel = document.getElementById('monthlySelect');
+      sel.innerHTML = MONTH_NAMES.map((n, i) => `<option value="${i}">${n} (2027)</option>`).join('');
+      sel.addEventListener('change', renderMonthlyPoster);
+    }
+
+    function renderMonthlyPoster() {
+      const m = Number(document.getElementById('monthlySelect').value || 0);
+      const art = document.getElementById('monthlyPosterArt');
+      const img = cal2027Slots[m];
+      art.className = `monthly-poster-art ${img ? 'filled' : ''}`;
+      art.innerHTML = img ? `<img src="${img}" alt="${MONTH_NAMES[m]}" />` : `<span style="color:var(--ink-muted); font-size:22px;">+ 스티커 선택</span>`;
+      art.onclick = () => {
+        openStickerPicker((chosen) => {
+          cal2027Slots[m] = chosen;
+          localStorage.setItem(CAL2027_STORAGE, JSON.stringify(cal2027Slots));
+          renderMonthlyPoster();
+          render2027Calendar();
+        });
+      };
+
+      document.getElementById('monthlyPosterTitle').textContent = MONTH_NAMES[m];
+      const firstDay = new Date(2027, m, 1).getDay();
+      const daysInMonth = new Date(2027, m + 1, 0).getDate();
+      let html = ['S','M','T','W','T','F','S'].map(w => `<div style="font-weight:700;">${w}</div>`).join('');
+      for (let i = 0; i < firstDay; i++) html += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) html += `<div>${d}</div>`;
+      document.getElementById('monthlyPosterDays').innerHTML = html;
+    }
+
+    function openStickerPicker(cb) {
+      pickerCallback = cb;
+      const grid = document.getElementById('pickerGrid');
+      grid.innerHTML = '';
+      const list = Object.values(entries);
+      if (list.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:var(--ink-muted); padding:24px;">아직 저장된 스티커가 없어요.</div>`;
+      } else {
+        list.forEach(entry => {
+          const img = entry.transparentDataUrl || entry.rawDataUrl;
+          const item = document.createElement('div');
+          item.className = 'picker-item';
+          item.innerHTML = `<img src="${img}" alt="스티커" />`;
+          item.addEventListener('click', () => {
+            document.getElementById('pickerModal').classList.add('hidden');
+            if (pickerCallback) pickerCallback(img);
+          });
+          grid.appendChild(item);
+        });
+      }
+      document.getElementById('pickerModal').classList.remove('hidden');
+    }
+
+    // Navigation
+    function switchView(viewName) {
+      document.getElementById('viewDaily').classList.toggle('hidden', viewName !== 'daily');
+      document.getElementById('viewGrid').classList.toggle('hidden', viewName !== 'grid');
+      document.getElementById('viewStudio').classList.toggle('hidden', viewName !== 'studio');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+
+      if (viewName === 'daily') renderDailyCarousel();
+      if (viewName === 'grid') renderYearlyGrid2026();
+      if (viewName === 'studio') {
+        render2027Calendar();
+        renderMonthlyPoster();
+      }
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    document.querySelectorAll('.pill-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.pill-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const mode = tab.dataset.studio;
+        document.getElementById('studioYearly').classList.toggle('hidden', mode !== 'yearly');
+        document.getElementById('studioMonthly').classList.toggle('hidden', mode !== 'monthly');
+        document.getElementById('studioStory').classList.toggle('hidden', mode !== 'story');
+      });
+    });
+
+    document.getElementById('topDatePill').addEventListener('click', () => {
+      currentDateKey = '2026-12-24';
+      switchView('daily');
+    });
+
+    // Editor Modal
+    function openEditor(dateKey) {
+      const existing = entries[dateKey];
+      editorState = {
+        dateKey,
+        originalDataUrl: existing?.originalDataUrl || null,
+        rawDataUrl: existing?.rawDataUrl || null,
+        transparentDataUrl: existing?.transparentDataUrl || null,
+        removeBg: existing ? existing.removeBg !== false : true,
+        history: existing?.history ? [...existing.history] : []
+      };
+
+      document.getElementById('editorDateTitle').textContent = formatShortTag(dateKey);
+      document.getElementById('editorMemoInput').value = existing?.memo || '';
+      document.getElementById('editorStatus').textContent = '';
+      document.getElementById('deleteEntryBtn').classList.toggle('hidden', !existing);
+      updateEditorPreview();
+      document.getElementById('editorModal').classList.remove('hidden');
+    }
+
+    function updateEditorPreview() {
+      const imgEl = document.getElementById('editorPreviewImg');
+      const placeholder = document.getElementById('uploadPlaceholder');
+      const stage = document.getElementById('previewStage');
+      const undoBtn = document.getElementById('undoBtn');
+
+      document.querySelectorAll('#bgToggleGroup .toggle-btn').forEach(b => {
+        b.classList.toggle('active', (b.dataset.bgmode === 'transparent') === editorState.removeBg);
+      });
+
+      stage.classList.toggle('checker', editorState.removeBg);
+      undoBtn.classList.toggle('hidden', editorState.history.length === 0);
+
+      let display = null;
+      if (editorState.rawDataUrl) {
+        display = editorState.removeBg ? (editorState.transparentDataUrl || editorState.rawDataUrl) : editorState.rawDataUrl;
+      } else if (editorState.originalDataUrl) {
+        display = editorState.originalDataUrl;
+      }
+
+      if (display) {
+        imgEl.src = display;
+        imgEl.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+      } else {
+        imgEl.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+      }
+    }
+
+    document.querySelectorAll('#bgToggleGroup .toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        editorState.removeBg = btn.dataset.bgmode === 'transparent';
+        updateEditorPreview();
+      });
+    });
+
+    function handlePhotoFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        editorState.originalDataUrl = e.target.result;
+        editorState.rawDataUrl = null;
+        editorState.transparentDataUrl = null;
+        document.getElementById('editorStatus').textContent = '사진이 올라갔어요. 오일파스텔로 변환 버튼을 눌러보세요.';
+        updateEditorPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('photoInput').addEventListener('change', e => handlePhotoFile(e.target.files[0]));
+    document.getElementById('photoReplaceInput').addEventListener('change', e => handlePhotoFile(e.target.files[0]));
+
+    // Undo previous generated image
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (editorState.history.length === 0) return;
+      const prev = editorState.history.pop();
+      editorState.rawDataUrl = prev.rawDataUrl;
+      editorState.transparentDataUrl = prev.transparentDataUrl;
+      document.getElementById('editorStatus').textContent = '이전 그림으로 돌아갔어요.';
+      updateEditorPreview();
+    });
+
+    // Convert using Gemini API + Flood-Fill & Auto-Crop
+    document.getElementById('convertBtn').addEventListener('click', async () => {
+      if (!editorState.originalDataUrl) {
+        document.getElementById('editorStatus').textContent = '먼저 사진을 올려주세요.';
+        return;
+      }
+      const apiKey = localStorage.getItem(API_KEY_STORAGE) || '';
+      if (!apiKey) {
+        document.getElementById('editorStatus').textContent = '우측 상단 설정에서 Gemini API 키를 먼저 입력해주세요.';
+        return;
+      }
+
+      const btn = document.getElementById('convertBtn');
+      btn.disabled = true;
+      document.getElementById('editorStatus').textContent = '오일파스텔 낙서로 그리는 중...';
+
+      // Save current version to history for Undo
+      if (editorState.rawDataUrl) {
+        editorState.history.push({
+          rawDataUrl: editorState.rawDataUrl,
+          transparentDataUrl: editorState.transparentDataUrl
+        });
+        if (editorState.history.length > 5) editorState.history.shift();
+      }
+
+      try {
+        const rawBase64 = editorState.originalDataUrl.split(',')[1];
+        const mimeMatch = editorState.originalDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+        const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+
+        const promptText = [
+          'Redraw the main subject of this photo as a naive, charming hand-drawn oil pastel and wax crayon sticker illustration isolated on a pure solid flat white #FFFFFF background.',
+          'STYLE: Heavy chunky oil pastel strokes, rough waxy crayon texture where white paper grain peeks through, wobbly hand-drawn outlines, very simplified flat color palette with only a few main colors.',
+          'PEOPLE RULE: If there is any person or human face, draw the face completely blank WITHOUT eyes, nose, or mouth—express emotion gently with hair, posture, and clothing silhouettes.',
+          'STRICTLY FORBIDDEN: No smooth digital illustration, no vector art, no anime, no watercolor wash, no 3D render, no polished shading, no background scenery, no borders, no frames.'
+        ].join(' ');
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image-preview:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: mimeType, data: rawBase64 } }
+              ]
+            }],
+            generationConfig: { responseModalities: ['IMAGE'] }
+          })
+        });
+
+        const data = await res.json();
+        const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData || p.inline_data);
+        const inline = part?.inlineData || part?.inline_data;
+        if (!inline) {
+          throw new Error(data?.error?.message || '이미지 생성 응답을 받지 못했습니다.');
+        }
+
+        const genDataUrl = `data:${inline.mimeType || inline.mime_type || 'image/png'};base64,${inline.data}`;
+        const transparentCropped = await removeOuterWhiteAndAutoCrop(genDataUrl);
+
+        editorState.rawDataUrl = genDataUrl;
+        editorState.transparentDataUrl = transparentCropped;
+        document.getElementById('editorStatus').textContent = '완성되었어요! 아래에서 배경 지우기/유지를 선택해 보세요.';
+        updateEditorPreview();
+      } catch (err) {
+        if (editorState.history.length > 0 && !editorState.rawDataUrl) {
+          const prev = editorState.history.pop();
+          editorState.rawDataUrl = prev.rawDataUrl;
+          editorState.transparentDataUrl = prev.transparentDataUrl;
+        }
+        document.getElementById('editorStatus').textContent = '오류: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Client-side Flood-Fill White Removal + Bounding-Box Auto-Crop
+    function removeOuterWhiteAndAutoCrop(dataUrl, tolerance = 38) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const w = c.width = img.width;
+          const h = c.height = img.height;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const imageData = ctx.getImageData(0, 0, w, h);
+          const d = imageData.data;
+
+          const isWhite = (idx) => {
+            const r = d[idx], g = d[idx+1], b = d[idx+2], a = d[idx+3];
+            return a === 0 || (r >= 255 - tolerance && g >= 255 - tolerance && b >= 255 - tolerance);
+          };
+
+          const visited = new Uint8Array(w * h);
+          const stack = [];
+          for (let x = 0; x < w; x++) {
+            stack.push(x, (h - 1) * w + x);
+          }
+          for (let y = 0; y < h; y++) {
+            stack.push(y * w, y * w + (w - 1));
+          }
+
+          while (stack.length > 0) {
+            const pos = stack.pop();
+            if (visited[pos]) continue;
+            const idx = pos * 4;
+            if (!isWhite(idx)) continue;
+            visited[pos] = 1;
+            d[idx + 3] = 0;
+
+            const x = pos % w;
+            const y = (pos / w) | 0;
+            if (x > 0) stack.push(pos - 1);
+            if (x < w - 1) stack.push(pos + 1);
+            if (y > 0) stack.push(pos - w);
+            if (y < h - 1) stack.push(pos + w);
+          }
+
+          ctx.putImageData(imageData, 0, 0);
+
+          // Bounding-box auto-crop
+          let minX = w, minY = h, maxX = 0, maxY = 0;
+          let found = false;
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              if (d[(y * w + x) * 4 + 3] > 20) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                found = true;
+              }
+            }
+          }
+
+          if (!found) {
+            resolve(c.toDataURL('image/png'));
+            return;
+          }
+
+          const pad = 12;
+          minX = Math.max(0, minX - pad);
+          minY = Math.max(0, minY - pad);
+          maxX = Math.min(w - 1, maxX + pad);
+          maxY = Math.min(h - 1, maxY + pad);
+
+          const cw = maxX - minX + 1;
+          const ch = maxY - minY + 1;
+          const out = document.createElement('canvas');
+          out.width = cw;
+          out.height = ch;
+          out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+          resolve(out.toDataURL('image/png'));
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    document.getElementById('saveEntryBtn').addEventListener('click', () => {
+      if (!editorState.originalDataUrl && !editorState.rawDataUrl) {
+        document.getElementById('editorStatus').textContent = '사진을 먼저 올려주세요.';
+        return;
+      }
+      entries[editorState.dateKey] = {
+        dateKey: editorState.dateKey,
+        originalDataUrl: editorState.originalDataUrl,
+        rawDataUrl: editorState.rawDataUrl || editorState.originalDataUrl,
+        transparentDataUrl: editorState.transparentDataUrl || editorState.rawDataUrl || editorState.originalDataUrl,
+        removeBg: editorState.removeBg,
+        memo: document.getElementById('editorMemoInput').value.trim(),
+        history: editorState.history
+      };
+      saveData();
+      document.getElementById('editorModal').classList.add('hidden');
+      renderDailyCarousel();
+    });
+
+    document.getElementById('deleteEntryBtn').addEventListener('click', () => {
+      if (confirm('이 날의 기록을 삭제할까요?')) {
+        delete entries[editorState.dateKey];
+        saveData();
+        document.getElementById('editorModal').classList.add('hidden');
+        renderDailyCarousel();
+      }
+    });
+
+    document.getElementById('closeEditorBtn').addEventListener('click', () => {
+      document.getElementById('editorModal').classList.add('hidden');
+    });
+
+    // Settings Modal
+    document.getElementById('openSettingsBtn').addEventListener('click', () => {
+      document.getElementById('apiKeyInput').value = localStorage.getItem(API_KEY_STORAGE) || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    });
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+      document.getElementById('settingsModal').classList.add('hidden');
+    });
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      localStorage.setItem(API_KEY_STORAGE, document.getElementById('apiKeyInput').value.trim());
+      document.getElementById('settingsModal').classList.add('hidden');
+    });
+    document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+      if (confirm('모든 일기와 달력 배치를 초기화할까요?')) {
+        entries = {};
+        cal2027Slots = {};
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(CAL2027_STORAGE);
+        document.getElementById('settingsModal').classList.add('hidden');
+        renderDailyCarousel();
+        renderYearlyGrid2026();
+        render2027Calendar();
+      }
+    });
+
+    document.getElementById('closePickerBtn').addEventListener('click', () => {
+      document.getElementById('pickerModal').classList.add('hidden');
+    });
+
+    // Story canvas interactions
+    const storyImg = document.getElementById('storyStickerImg');
+    const storyCanvas = document.getElementById('storyCanvas');
+    let stX = 150, stY = 240, stScale = 160, stRot = 0, dragging = false, offX = 0, offY = 0;
+
+    function applyStoryTransform() {
+      storyImg.style.left = stX + 'px';
+      storyImg.style.top = stY + 'px';
+      storyImg.style.width = stScale + 'px';
+      storyImg.style.transform = `translate(-50%, -50%) rotate(${stRot}deg)`;
+    }
+
+    document.getElementById('storyPickStickerBtn').addEventListener('click', () => {
+      openStickerPicker((img) => {
+        storyImg.src = img;
+        storyImg.classList.remove('hidden');
+        applyStoryTransform();
+      });
+    });
+
+    document.getElementById('storyBgUpload').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => { storyCanvas.style.backgroundImage = `url(${ev.target.result})`; };
+      r.readAsDataURL(f);
+    });
+
+    document.querySelectorAll('.swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        storyCanvas.style.backgroundImage = 'none';
+        storyCanvas.style.backgroundColor = sw.dataset.bg;
+      });
+    });
+
+    document.getElementById('storyScale').addEventListener('input', e => { stScale = Number(e.target.value); applyStoryTransform(); });
+    document.getElementById('storyRotate').addEventListener('input', e => { stRot = Number(e.target.value); applyStoryTransform(); });
+
+    storyImg.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      const rect = storyCanvas.getBoundingClientRect();
+      offX = e.clientX - rect.left - stX;
+      offY = e.clientY - rect.top - stY;
+      storyImg.setPointerCapture(e.pointerId);
+    });
+    storyImg.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = storyCanvas.getBoundingClientRect();
+      stX = e.clientX - rect.left - offX;
+      stY = e.clientY - rect.top - offY;
+      applyStoryTransform();
+    });
+    storyImg.addEventListener('pointerup', () => { dragging = false; });
+
+    // PNG Export Helpers
+    function downloadCanvas(canvas, filename) {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = filename;
+      a.click();
+    }
+
+    document.getElementById('downloadStoryBtn').addEventListener('click', async () => {
+      const c = document.createElement('canvas');
+      c.width = 600; c.height = 960;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = storyCanvas.style.backgroundColor || '#1A1A1A';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      if (!storyImg.classList.contains('hidden')) {
+        const im = new Image();
+        im.onload = () => {
+          ctx.save();
+          ctx.translate(stX * 2, stY * 2);
+          ctx.rotate(stRot * Math.PI / 180);
+          const drawW = stScale * 2;
+          const drawH = (im.height / im.width) * drawW;
+          ctx.drawImage(im, -drawW / 2, -drawH / 2, drawW, drawH);
+          ctx.restore();
+          downloadCanvas(c, 'mote-story.png');
+        };
+        im.src = storyImg.src;
+      } else {
+        downloadCanvas(c, 'mote-story.png');
+      }
+    });
+
+    document.getElementById('download2027Btn').addEventListener('click', () => {
+      alert('브라우저 인쇄/스크린샷 또는 아래 월간 포스터 PNG 저장 기능을 이용해 주세요.');
+    });
+
+    document.getElementById('downloadMonthlyBtn').addEventListener('click', () => {
+      const m = Number(document.getElementById('monthlySelect').value || 0);
+      const c = document.createElement('canvas');
+      c.width = 900; c.height = 1200;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, 900, 1200);
+      ctx.fillStyle = '#1A1A1A';
+      ctx.font = '600 64px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(MONTH_NAMES[m], 450, 490);
+
+      const finish = () => {
+        const firstDay = new Date(2027, m, 1).getDay();
+        const daysInMonth = new Date(2027, m + 1, 0).getDate();
+        ctx.font = '28px Gaegu, sans-serif';
+        const wk = ['S','M','T','W','T','F','S'];
+        wk.forEach((w, i) => ctx.fillText(w, 150 + i * 100, 580));
+        let col = firstDay, row = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          ctx.fillText(String(d), 150 + col * 100, 660 + row * 80);
+          col++;
+          if (col > 6) { col = 0; row++; }
+        }
+        downloadCanvas(c, `mote-2027-${MONTH_NAMES[m].toLowerCase()}.png`);
+      };
+
+      const slotImg = cal2027Slots[m];
+      if (slotImg) {
+        const im = new Image();
+        im.onload = () => {
+          const max = 280;
+          const ratio = Math.min(max / im.width, max / im.height);
+          const dw = im.width * ratio, dh = im.height * ratio;
+          ctx.drawImage(im, 450 - dw / 2, 240 - dh / 2, dw, dh);
+          finish();
+        };
+        im.src = slotImg;
+      } else {
+        finish();
+      }
+    });
+
+    // Init
+    initMonthlySelect();
+    renderDailyCarousel();
+    render2027Calendar();
+    renderMonthlyPoster();
+  </script>
+</body>
+</html>
